@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EventSphere — Event Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --card: #1a1a26;
+  --border: #2a2a3d;
+  --gold: #f0c040;
+  --gold2: #e8a820;
+  --teal: #2dd4bf;
+  --red: #f87171;
+  --green: #4ade80;
+  --text: #f0f0f8;
+  --muted: #8888aa;
+  --radius: 14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* BACKGROUND */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 0%,rgba(240,192,64,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 80% 100%,rgba(45,212,191,0.06) 0%,transparent 60%);pointer-events:none;z-index:0;}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(10,10,15,0.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;}
+.logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-right{display:flex;align-items:center;gap:1rem;}
+.nav-user{font-size:.85rem;color:var(--muted);}
+.nav-user span{color:var(--gold);font-weight:600;}
+.btn{padding:.5rem 1.2rem;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.875rem;font-weight:500;transition:all .2s;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--gold);}
+.btn-gold{background:var(--gold);color:#0a0a0f;font-weight:700;}
+.btn-gold:hover{background:var(--gold2);transform:translateY(-1px);}
+.btn-teal{background:var(--teal);color:#0a0a0f;font-weight:700;}
+.btn-teal:hover{opacity:.9;transform:translateY(-1px);}
+.btn-red{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.3);}
+.btn-red:hover{background:rgba(248,113,113,.25);}
+.btn-outline{background:transparent;color:var(--gold);border:1px solid var(--gold);}
+.btn-outline:hover{background:rgba(240,192,64,.1);}
+
+/* LAYOUT */
+.app{display:flex;min-height:calc(100vh - 64px);position:relative;z-index:1;}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 0;flex-shrink:0;}
+.sidebar-item{display:flex;align-items:center;gap:.75rem;padding:.75rem 1.5rem;cursor:pointer;color:var(--muted);font-size:.875rem;font-weight:500;transition:all .2s;border-left:3px solid transparent;}
+.sidebar-item:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.sidebar-item.active{color:var(--gold);border-left-color:var(--gold);background:rgba(240,192,64,.07);}
+.sidebar-item .icon{font-size:1.1rem;width:20px;text-align:center;}
+.main{flex:1;padding:2rem;overflow-y:auto;}
+
+/* PAGE SECTIONS */
+.page{display:none;}
+.page.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* HERO */
+.hero{text-align:center;padding:4rem 2rem 3rem;max-width:700px;margin:0 auto;}
+.hero h1{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;line-height:1.1;margin-bottom:1rem;}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--gold),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{color:var(--muted);font-size:1.1rem;margin-bottom:2rem;line-height:1.7;}
+.hero-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;max-width:500px;margin:3rem auto 0;}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;text-align:center;}
+.stat-box .num{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--gold);}
+.stat-box .lbl{font-size:.75rem;color:var(--muted);margin-top:.25rem;}
+
+/* CARDS GRID */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.section-title{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;}
+.search-bar{display:flex;gap:.5rem;align-items:center;}
+.search-bar input{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.5rem 1rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.875rem;width:220px;outline:none;transition:border .2s;}
+.search-bar input:focus{border-color:var(--gold);}
+.events-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem;}
+.event-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .25s;cursor:pointer;}
+.event-card:hover{transform:translateY(-4px);border-color:var(--gold);box-shadow:0 12px 40px rgba(240,192,64,.12);}
+.card-top{padding:1.25rem 1.25rem .75rem;position:relative;}
+.card-cat{display:inline-block;background:rgba(240,192,64,.12);color:var(--gold);font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.25rem .6rem;border-radius:4px;margin-bottom:.75rem;}
+.card-cat.music{background:rgba(45,212,191,.12);color:var(--teal);}
+.card-cat.health{background:rgba(74,222,128,.12);color:var(--green);}
+.card-cat.food{background:rgba(251,146,60,.12);color:#fb923c;}
+.card-cat.business{background:rgba(167,139,250,.12);color:#a78bfa;}
+.card-title{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;margin-bottom:.5rem;line-height:1.3;}
+.card-desc{font-size:.8rem;color:var(--muted);line-height:1.5;margin-bottom:.75rem;}
+.card-meta{display:flex;flex-direction:column;gap:.3rem;font-size:.78rem;color:var(--muted);}
+.card-meta span{display:flex;align-items:center;gap:.4rem;}
+.card-bottom{padding:.75rem 1.25rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.price{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--gold);}
+.seats{font-size:.75rem;color:var(--muted);}
+.seats.low{color:var(--red);}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;padding:1rem;}
+.overlay.open{display:flex;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:18px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;animation:modalIn .25s ease;}
+@keyframes modalIn{from{opacity:0;transform:scale(.95);}to{opacity:1;transform:scale(1);}}
+.modal-header{padding:1.5rem 1.5rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1;}
+.modal-body{padding:1.5rem;}
+
+/* FORMS */
+.form-group{margin-bottom:1.1rem;}
+.form-label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.05em;}
+.form-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.65rem .9rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;transition:border .2s;}
+.form-input:focus{border-color:var(--gold);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+.form-actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;}
+
+/* TICKET */
+.ticket{background:linear-gradient(135deg,#1a1a26,#12121a);border:1px solid var(--gold);border-radius:var(--radius);padding:1.5rem;margin:1rem 0;position:relative;overflow:hidden;}
+.ticket::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(240,192,64,.05);border:1px solid rgba(240,192,64,.1);}
+.ticket-id{font-size:.75rem;color:var(--gold);font-weight:700;letter-spacing:.1em;margin-bottom:.75rem;}
+.ticket-event{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;margin-bottom:.5rem;}
+.ticket-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.75rem;}
+.ticket-item label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.ticket-item p{font-size:.85rem;font-weight:500;margin-top:.1rem;}
+.ticket-price{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--gold);text-align:right;}
+.ticket-status{display:inline-block;padding:.2rem .7rem;border-radius:20px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;}
+.ticket-status.confirmed{background:rgba(74,222,128,.15);color:var(--green);}
+.ticket-status.cancelled{background:rgba(248,113,113,.15);color:var(--red);}
+
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;}
+.dash-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;}
+.dash-card .d-icon{font-size:1.5rem;margin-bottom:.5rem;}
+.dash-card .d-num{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;}
+.dash-card .d-lbl{font-size:.75rem;color:var(--muted);margin-top:.2rem;}
+.dash-card.gold .d-num{color:var(--gold);}
+.dash-card.teal .d-num{color:var(--teal);}
+.dash-card.green .d-num{color:var(--green);}
+.dash-card.red .d-num{color:var(--red);}
+
+/* TABLE */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+table{width:100%;border-collapse:collapse;}
+th{background:var(--surface);padding:.75rem 1rem;text-align:left;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);}
+td{padding:.85rem 1rem;font-size:.85rem;border-top:1px solid var(--border);}
+tr:hover td{background:rgba(255,255,255,.02);}
+.badge{display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.7rem;font-weight:700;}
+.badge.confirmed{background:rgba(74,222,128,.12);color:var(--green);}
+.badge.cancelled{background:rgba(248,113,113,.12);color:var(--red);}
+
+/* AUTH PAGE */
+.auth-wrap{max-width:400px;margin:4rem auto;}
+.auth-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:2rem;}
+.auth-title{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;margin-bottom:.5rem;}
+.auth-sub{color:var(--muted);font-size:.875rem;margin-bottom:1.5rem;}
+.auth-toggle{text-align:center;margin-top:1rem;font-size:.85rem;color:var(--muted);}
+.auth-toggle a{color:var(--gold);cursor:pointer;text-decoration:none;}
+.auth-toggle a:hover{text-decoration:underline;}
+.msg{padding:.65rem 1rem;border-radius:8px;font-size:.85rem;margin-bottom:1rem;}
+.msg.error{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.2);}
+.msg.success{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.2);}
+
+/* EMPTY */
+.empty{text-align:center;padding:4rem 2rem;color:var(--muted);}
+.empty .icon{font-size:3rem;margin-bottom:1rem;}
+.empty p{font-size:.9rem;}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.75rem 1.25rem;font-size:.875rem;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;max-width:300px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.error{border-color:var(--red);color:var(--red);}
+
+/* FILTER TABS */
+.filter-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem;}
+.ftab{padding:.35rem .85rem;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.ftab:hover{border-color:var(--gold);color:var(--gold);}
+.ftab.active{background:var(--gold);color:#0a0a0f;border-color:var(--gold);font-weight:700;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .hero h1{font-size:2.2rem;}
+  .events-grid{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .dash-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">✦ EventSphere</div>
+  <div class="nav-right">
+    <div class="nav-user" id="navUser" style="display:none">Logged in as <span id="navName"></span></div>
+    <button class="btn btn-ghost" id="navLoginBtn" onclick="showPage('auth')">Login</button>
+    <button class="btn btn-gold" id="navLogoutBtn" style="display:none" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- APP -->
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-item active" onclick="showPage('home')" id="sb-home">
+      <span class="icon">🏠</span> Home
+    </div>
+    <div class="sidebar-item" onclick="showPage('events')" id="sb-events">
+      <span class="icon">🎪</span> Browse Events
+    </div>
+    <div class="sidebar-item" onclick="requireLogin('mytickets')" id="sb-mytickets">
+      <span class="icon">🎟️</span> My Tickets
+    </div>
+    <div class="sidebar-item admin-only" onclick="showPage('admin')" id="sb-admin" style="display:none">
+      <span class="icon">⚙️</span> Admin Panel
+    </div>
+    <div class="sidebar-item admin-only" onclick="showPage('dashboard')" id="sb-dashboard" style="display:none">
+      <span class="icon">📊</span> Dashboard
+    </div>
+    <div class="sidebar-item admin-only" onclick="showPage('allevents')" id="sb-allevents" style="display:none">
+      <span class="icon">📋</span> Manage Events
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- HOME PAGE -->
+    <div class="page active" id="page-home">
+      <div class="hero">
+        <h1>Discover & Book <em>Extraordinary</em> Events</h1>
+        <p>From tech summits to cultural festivals — find your next unforgettable experience with EventSphere.</p>
+        <div class="hero-btns">
+          <button class="btn btn-gold" onclick="showPage('events')" style="padding:.75rem 2rem;font-size:1rem;">Explore Events</button>
+          <button class="btn btn-ghost" onclick="showPage('auth')" style="padding:.75rem 2rem;font-size:1rem;" id="heroLoginBtn">Sign In</button>
+        </div>
+        <div class="stat-row" id="heroStats"></div>
+      </div>
+    </div>
+
+    <!-- BROWSE EVENTS -->
+    <div class="page" id="page-events">
+      <div class="section-header">
+        <div class="section-title">All Events</div>
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="🔍 Search events..." oninput="renderEvents()"/>
+        </div>
+      </div>
+      <div class="filter-tabs" id="filterTabs"></div>
+      <div class="events-grid" id="eventsGrid"></div>
+    </div>
+
+    <!-- MY TICKETS -->
+    <div class="page" id="page-mytickets">
+      <div class="section-header">
+        <div class="section-title">My Tickets</div>
+      </div>
+      <div id="myTicketsContainer"></div>
+    </div>
+
+    <!-- AUTH -->
+    <div class="page" id="page-auth">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div id="loginForm">
+            <div class="auth-title">Welcome Back</div>
+            <div class="auth-sub">Sign in to book and manage your events.</div>
+            <div id="loginMsg"></div>
+            <div class="form-group">
+              <label class="form-label">Username</label>
+              <input class="form-input" id="loginUser" placeholder="e.g. admin"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <input class="form-input" type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+            </div>
+            <button class="btn btn-gold" style="width:100%;padding:.75rem;font-size:1rem;" onclick="doLogin()">Sign In</button>
+            <div class="auth-toggle">Don't have an account? <a onclick="toggleAuth('register')">Register</a></div>
+            <div style="margin-top:1rem;padding:.75rem;background:var(--surface);border-radius:8px;font-size:.78rem;color:var(--muted);">
+              <strong style="color:var(--gold);">Demo credentials:</strong><br>
+              Admin: <strong>admin</strong> / <strong>admin123</strong><br>
+              User: <strong>user1</strong> / <strong>user123</strong>
+            </div>
+          </div>
+          <div id="registerForm" style="display:none">
+            <div class="auth-title">Create Account</div>
+            <div class="auth-sub">Join EventSphere and start exploring.</div>
+            <div id="regMsg"></div>
+            <div class="form-group"><label class="form-label">Username</label><input class="form-input" id="regUser" placeholder="Choose a username"/></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="regEmail" type="email" placeholder="your@email.com"/></div>
+            <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="regPass" type="password" placeholder="Min 6 characters"/></div>
+            <button class="btn btn-gold" style="width:100%;padding:.75rem;font-size:1rem;" onclick="doRegister()">Create Account</button>
+            <div class="auth-toggle">Already have an account? <a onclick="toggleAuth('login')">Sign In</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div class="page" id="page-admin">
+      <div class="section-header">
+        <div class="section-title">Admin — Manage Events</div>
+        <button class="btn btn-gold" onclick="openCreateModal()">+ Create Event</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Event Name</th><th>Category</th><th>Date</th><th>Seats</th><th>Price</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page" id="page-dashboard">
+      <div class="section-title" style="margin-bottom:1.5rem">📊 System Dashboard</div>
+      <div class="dash-grid" id="dashGrid"></div>
+      <div class="section-title" style="margin-bottom:1rem;font-size:1.2rem;">Recent Bookings</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ticket #</th><th>Event</th><th>Attendee</th><th>Email</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="dashTickets"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALL EVENTS MANAGE -->
+    <div class="page" id="page-allevents">
+      <div class="section-header">
+        <div class="section-title">All Attendees</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Attendee</th><th>Email</th><th>Phone</th><th>Ticket #</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="allAttendeesTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODALS -->
+<!-- Book Ticket -->
+<div class="overlay" id="bookOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Book Ticket</div>
+      <button class="modal-close" onclick="closeModal('bookOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="bookEventInfo" style="margin-bottom:1rem;padding:1rem;background:var(--surface);border-radius:8px;font-size:.875rem;"></div>
+      <div id="bookMsg"></div>
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="bookName" placeholder="Your full name"/></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="bookEmail" type="email" placeholder="your@email.com"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="bookPhone" placeholder="10-digit number"/></div>
+        <div class="form-group"><label class="form-label">Age</label><input class="form-input" id="bookAge" type="number" placeholder="Age" min="1"/></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('bookOverlay')">Cancel</button>
+        <button class="btn btn-gold" onclick="confirmBooking()">Confirm Booking</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ticket Confirmation -->
+<div class="overlay" id="ticketOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🎟️ Booking Confirmed!</div>
+      <button class="modal-close" onclick="closeModal('ticketOverlay')">✕</button>
+    </div>
+    <div class="modal-body" id="ticketModalBody"></div>
+  </div>
+</div>
+
+<!-- Create/Edit Event -->
+<div class="overlay" id="eventFormOverlay">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="eventFormTitle">Create Event</div>
+      <button class="modal-close" onclick="closeModal('eventFormOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editEventId"/>
+      <div class="form-group"><label class="form-label">Event Name</label><input class="form-input" id="evName" placeholder="e.g. Tech Summit 2025"/></div>
+      <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="evDesc" placeholder="Short description"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="evLoc" placeholder="Venue, City"/></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-input" id="evCat">
+            <option>Technology</option><option>Music</option><option>Business</option>
+            <option>Health</option><option>Food</option><option>Sports</option><option>Education</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date & Time</label><input class="form-input" id="evDate" type="datetime-local"/></div>
+        <div class="form-group"><label class="form-label">Capacity</label><input class="form-input" id="evCap" type="number" placeholder="50" min="1"/></div>
+      </div>
+      <div class="form-group"><label class="form-label">Ticket Price (₹)</label><input class="form-input" id="evPrice" type="number" placeholder="0 for free" min="0"/></div>
+      <div class="form-group"><label class="form-label">Organizer Name</label><input class="form-input" id="evOrg" placeholder="Organizer / Company"/></div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal('eventFormOverlay')">Cancel</button>
+        <button class="btn btn-gold" onclick="saveEvent()">Save Event</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- View Attendees -->
+<div class="overlay" id="attendeesOverlay">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <div class="modal-title" id="attendeesTitle">Attendees</div>
+      <button class="modal-close" onclick="closeModal('attendeesOverlay')">✕</button>
+    </div>
+    <div class="modal-body" id="attendeesBody"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  DATA STORE
+// ══════════════════════════════════════
+let state = {
+  users: [
+    {id:1, username:'admin', password:'admin123', email:'admin@events.com', role:'ADMIN'},
+    {id:2, username:'user1', password:'user123',  email:'user1@events.com', role:'USER'}
+  ],
+  events: [],
+  tickets: [],
+  currentUser: null,
+  nextUserId: 3,
+  nextEventId: 1,
+  nextTicketId: 1000,
+  bookingEventId: null
+};
+
+// Sample Events
+function seedEvents() {
+  const future = (days) => {
+    const d = new Date(); d.setDate(d.getDate() + days);
+    return d.toISOString();
+  };
+  state.events = [
+    {id:1, name:'Tech Summit 2025', desc:'Annual tech conference with industry leaders from across India.', location:'Bengaluru Convention Centre', dateTime:future(30), capacity:100, availableSeats:87, category:'Technology', price:999, organizer:'TechCorp India'},
+    {id:2, name:'Classical Music Night', desc:'An evening of soulful Carnatic music by acclaimed artists.', location:'Chowdaiah Memorial Hall, Bengaluru', dateTime:future(15), capacity:200, availableSeats:154, category:'Music', price:499, organizer:'Sangeetha Events'},
+    {id:3, name:'Startup Pitch Day', desc:'Top 20 startups pitch to potential investors and mentors.', location:'NASSCOM Hub, Bengaluru', dateTime:future(10), capacity:150, availableSeats:150, category:'Business', price:0, organizer:'Startup India'},
+    {id:4, name:'Yoga & Wellness Workshop', desc:'Full-day wellness retreat with certified yoga trainers.', location:'Cubbon Park, Bengaluru', dateTime:future(7), capacity:50, availableSeats:32, category:'Health', price:299, organizer:'WellBeing Co.'},
+    {id:5, name:'Food & Culture Fest', desc:'Celebrate the rich diversity of Indian cuisine and culture.', location:'Palace Grounds, Bengaluru', dateTime:future(20), capacity:500, availableSeats:421, category:'Food', price:199, organizer:'FoodieEvents'}
+  ];
+  state.nextEventId = 6;
+}
+seedEvents();
+
+// ══════════════════════════════════════
+//  ROUTING
+// ══════════════════════════════════════
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const sb = document.getElementById('sb-' + page);
+  if (sb) sb.classList.add('active');
+  // render
+  if (page === 'events') renderEvents();
+  if (page === 'mytickets') renderMyTickets();
+  if (page === 'admin') renderAdminTable();
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'allevents') renderAllAttendees();
+  if (page === 'home') renderHomeStats();
+}
+
+function requireLogin(page) {
+  if (!state.currentUser) { showToast('Please login first!','error'); showPage('auth'); return; }
+  showPage(page);
+}
+
+// ══════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const user = state.users.find(x => x.username.toLowerCase() === u.toLowerCase() && x.password === p);
+  if (!user) { showMsg('loginMsg','Invalid username or password.','error'); return; }
+  state.currentUser = user;
+  updateNavForUser();
+  showToast('Welcome back, ' + user.username + '! 👋', 'success');
+  showPage('events');
+}
+
+function doRegister() {
+  const u = document.getElementById('regUser').value.trim();
+  const e = document.getElementById('regEmail').value.trim();
+  const p = document.getElementById('regPass').value;
+  if (!u || !e || !p) { showMsg('regMsg','All fields are required.','error'); return; }
+  if (p.length < 6) { showMsg('regMsg','Password must be at least 6 characters.','error'); return; }
+  if (state.users.find(x => x.username.toLowerCase() === u.toLowerCase())) { showMsg('regMsg','Username already taken.','error'); return; }
+  if (state.users.find(x => x.email.toLowerCase() === e.toLowerCase())) { showMsg('regMsg','Email already registered.','error'); return; }
+  const newUser = {id: state.nextUserId++, username:u, password:p, email:e, role:'USER'};
+  state.users.push(newUser);
+  state.currentUser = newUser;
+  updateNavForUser();
+  showToast('Account created! Welcome, ' + u + '!', 'success');
+  showPage('events');
+}
+
+function logout() {
+  state.currentUser = null;
+  updateNavForUser();
+  showToast('Logged out successfully.', 'success');
+  showPage('home');
+}
+
+function toggleAuth(mode) {
+  document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = mode === 'register' ? 'block' : 'none';
+}
+
+function updateNavForUser() {
+  const loggedIn = !!state.currentUser;
+  const isAdmin = loggedIn && state.currentUser.role === 'ADMIN';
+  document.getElementById('navLoginBtn').style.display = loggedIn ? 'none' : '';
+  document.getElementById('navLogoutBtn').style.display = loggedIn ? '' : 'none';
+  document.getElementById('navUser').style.display = loggedIn ? '' : 'none';
+  document.getElementById('navName').textContent = loggedIn ? state.currentUser.username + (isAdmin ? ' (Admin)':'') : '';
+  document.getElementById('heroLoginBtn').style.display = loggedIn ? 'none' : '';
+  // admin sidebar
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'flex' : 'none');
+}
+
+// ══════════════════════════════════════
+//  EVENTS RENDERING
+// ══════════════════════════════════════
+let activeFilter = 'All';
+function renderEvents() {
+  const kw = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  const cats = ['All', ...new Set(state.events.map(e => e.category))];
+
+  // Filter tabs
+  const ft = document.getElementById('filterTabs');
+  ft.innerHTML = cats.map(c => `<button class="ftab ${c===activeFilter?'active':''}" onclick="setFilter('${c}')">${c}</button>`).join('');
+
+  let list = state.events;
+  if (activeFilter !== 'All') list = list.filter(e => e.category === activeFilter);
+  if (kw) list = list.filter(e => e.name.toLowerCase().includes(kw) || e.location.toLowerCase().includes(kw));
+
+  const grid = document.getElementById('eventsGrid');
+  if (!list.length) { grid.innerHTML = '<div class="empty"><div class="icon">🔍</div><p>No events found.</p></div>'; return; }
+  grid.innerHTML = list.map(ev => eventCard(ev)).join('');
+}
+
+function setFilter(cat) { activeFilter = cat; renderEvents(); }
+
+function catClass(cat) {
+  const m = {Music:'music', Health:'health', Food:'food', Business:'business'};
+  return m[cat] || '';
+}
+
+function eventCard(ev) {
+  const d = new Date(ev.dateTime);
+  const dateStr = d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const timeStr = d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const low = ev.availableSeats <= 10 && ev.availableSeats > 0;
+  const full = ev.availableSeats === 0;
+  return `<div class="event-card">
+    <div class="card-top">
+      <div class="card-cat ${catClass(ev.category)}">${ev.category}</div>
+      <div class="card-title">${ev.name}</div>
+      <div class="card-desc">${ev.desc}</div>
+      <div class="card-meta">
+        <span>📍 ${ev.location}</span>
+        <span>📅 ${dateStr} &nbsp;⏰ ${timeStr}</span>
+        <span>👤 ${ev.organizer}</span>
+      </div>
+    </div>
+    <div class="card-bottom">
+      <div>
+        <div class="price">${ev.price === 0 ? 'FREE' : '₹' + ev.price.toLocaleString()}</div>
+        <div class="seats ${low?'low':''}">${full ? '❌ Sold Out' : low ? '⚠ Only '+ev.availableSeats+' left' : '✅ '+ev.availableSeats+' seats left'}</div>
+      </div>
+      ${full ? '<button class="btn btn-ghost" disabled style="opacity:.5">Sold Out</button>'
+              : `<button class="btn btn-gold" onclick="openBooking(${ev.id})">Book Now</button>`}
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════
+//  BOOKING
+// ══════════════════════════════════════
+function openBooking(eventId) {
+  if (!state.currentUser) { showToast('Please login to book tickets!','error'); showPage('auth'); return; }
+  const ev = state.events.find(e => e.id === eventId);
+  state.bookingEventId = eventId;
+  document.getElementById('bookEventInfo').innerHTML =
+    `<strong>${ev.name}</strong><br>📍 ${ev.location}<br>💰 ${ev.price===0?'FREE':'₹'+ev.price.toLocaleString()}`;
+  document.getElementById('bookMsg').innerHTML = '';
+  ['bookName','bookEmail','bookPhone','bookAge'].forEach(id => document.getElementById(id).value = '');
+  openModal('bookOverlay');
+}
+
+function confirmBooking() {
+  const name  = document.getElementById('bookName').value.trim();
+  const email = document.getElementById('bookEmail').value.trim();
+  const phone = document.getElementById('bookPhone').value.trim();
+  const age   = parseInt(document.getElementById('bookAge').value);
+  if (!name || !email || !phone || !age) { showMsg('bookMsg','All fields are required.','error'); return; }
+  if (!/\S+@\S+\.\S+/.test(email)) { showMsg('bookMsg','Enter a valid email.','error'); return; }
+  if (!/^\d{10}$/.test(phone)) { showMsg('bookMsg','Enter a valid 10-digit phone number.','error'); return; }
+
+  const ev = state.events.find(e => e.id === state.bookingEventId);
+  if (state.tickets.find(t => t.eventId === ev.id && t.email.toLowerCase() === email.toLowerCase() && t.status === 'CONFIRMED')) {
+    showMsg('bookMsg','This email is already registered for this event.','error'); return;
+  }
+  if (ev.availableSeats <= 0) { showMsg('bookMsg','No seats available.','error'); return; }
+
+  const ticket = {
+    ticketId: state.nextTicketId++,
+    eventId: ev.id,
+    eventName: ev.name,
+    location: ev.location,
+    dateTime: ev.dateTime,
+    attendeeName: name,
+    email, phone, age,
+    price: ev.price,
+    bookedAt: new Date().toISOString(),
+    status: 'CONFIRMED',
+    bookedBy: state.currentUser.username
+  };
+  state.tickets.push(ticket);
+  ev.availableSeats--;
+
+  closeModal('bookOverlay');
+  showTicketModal(ticket);
+}
+
+function showTicketModal(ticket) {
+  const d = new Date(ticket.dateTime);
+  const dateStr = d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const timeStr = d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const bd = new Date(ticket.bookedAt);
+  document.getElementById('ticketModalBody').innerHTML = `
+    <div class="ticket">
+      <div class="ticket-id">TICKET #T-${ticket.ticketId} &nbsp;|&nbsp; <span class="ticket-status confirmed">Confirmed</span></div>
+      <div class="ticket-event">${ticket.eventName}</div>
+      <div class="ticket-grid">
+        <div class="ticket-item"><label>Location</label><p>${ticket.location}</p></div>
+        <div class="ticket-item"><label>Date & Time</label><p>${dateStr}, ${timeStr}</p></div>
+        <div class="ticket-item"><label>Attendee</label><p>${ticket.attendeeName}</p></div>
+        <div class="ticket-item"><label>Email</label><p>${ticket.email}</p></div>
+        <div class="ticket-item"><label>Phone</label><p>${ticket.phone}</p></div>
+        <div class="ticket-item"><label>Booked On</label><p>${bd.toLocaleDateString('en-IN')}</p></div>
+      </div>
+      <div style="margin-top:1rem;display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:.75rem;">
+        <span style="font-size:.75rem;color:var(--muted);">Amount Paid</span>
+        <span class="ticket-price">${ticket.price === 0 ? 'FREE' : '₹'+ticket.price.toLocaleString()}</span>
+      </div>
+    </div>
+    <button class="btn btn-teal" style="width:100%;padding:.75rem;" onclick="closeModal('ticketOverlay');showPage('mytickets')">View All My Tickets</button>`;
+  openModal('ticketOverlay');
+  showToast('🎉 Booking confirmed!', 'success');
+}
+
+// ══════════════════════════════════════
+//  MY TICKETS
+// ══════════════════════════════════════
+function renderMyTickets() {
+  const myTickets = state.tickets.filter(t => t.bookedBy === state.currentUser?.username);
+  const c = document.getElementById('myTicketsContainer');
+  if (!myTickets.length) {
+    c.innerHTML = '<div class="empty"><div class="icon">🎟️</div><p>You have no tickets yet. <a style="color:var(--gold);cursor:pointer" onclick="showPage(\'events\')">Browse Events</a></p></div>';
+    return;
+  }
+  c.innerHTML = myTickets.map(t => {
+    const d = new Date(t.dateTime);
+    const dateStr = d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    return `<div class="ticket" style="margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="ticket-id">TICKET #T-${t.ticketId}</div>
+        <span class="ticket-status ${t.status.toLowerCase()}">${t.status}</span>
+      </div>
+      <div class="ticket-event">${t.eventName}</div>
+      <div class="ticket-grid">
+        <div class="ticket-item"><label>Location</label><p>${t.location}</p></div>
+        <div class="ticket-item"><label>Date</label><p>${dateStr}</p></div>
+        <div class="ticket-item"><label>Attendee</label><p>${t.attendeeName}</p></div>
+        <div class="ticket-item"><label>Amount</label><p>${t.price===0?'FREE':'₹'+t.price.toLocaleString()}</p></div>
+      </div>
+      ${t.status === 'CONFIRMED' ? `<button class="btn btn-red" style="margin-top:1rem" onclick="cancelTicket(${t.ticketId})">Cancel Ticket</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function cancelTicket(ticketId) {
+  if (!confirm('Are you sure you want to cancel this ticket?')) return;
+  const t = state.tickets.find(x => x.ticketId === ticketId);
+  if (!t) return;
+  t.status = 'CANCELLED';
+  const ev = state.events.find(e => e.id === t.eventId);
+  if (ev) ev.availableSeats++;
+  showToast('Ticket cancelled. Seat released.', 'success');
+  renderMyTickets();
+}
+
+// ══════════════════════════════════════
+//  ADMIN — EVENT TABLE
+// ══════════════════════════════════════
+function renderAdminTable() {
+  const tbody = document.getElementById('adminTable');
+  tbody.innerHTML = state.events.map(ev => {
+    const d = new Date(ev.dateTime).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    return `<tr>
+      <td style="color:var(--muted)">#${ev.id}</td>
+      <td><strong>${ev.name}</strong></td>
+      <td><span class="card-cat ${catClass(ev.category)}" style="font-size:.7rem">${ev.category}</span></td>
+      <td>${d}</td>
+      <td>${ev.availableSeats}/${ev.capacity}</td>
+      <td>${ev.price===0?'FREE':'₹'+ev.price.toLocaleString()}</td>
+      <td style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn btn-outline" style="padding:.3rem .7rem;font-size:.75rem" onclick="openEditModal(${ev.id})">Edit</button>
+        <button class="btn btn-ghost" style="padding:.3rem .7rem;font-size:.75rem" onclick="viewAttendees(${ev.id})">Attendees</button>
+        <button class="btn btn-red" style="padding:.3rem .7rem;font-size:.75rem" onclick="deleteEvent(${ev.id})">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openCreateModal() {
+  document.getElementById('editEventId').value = '';
+  document.getElementById('eventFormTitle').textContent = 'Create Event';
+  ['evName','evDesc','evLoc','evDate','evCap','evPrice','evOrg'].forEach(id => document.getElementById(id).value = '');
+  openModal('eventFormOverlay');
+}
+
+function openEditModal(id) {
+  const ev = state.events.find(e => e.id === id);
+  document.getElementById('editEventId').value = ev.id;
+  document.getElementById('eventFormTitle').textContent = 'Edit Event';
+  document.getElementById('evName').value = ev.name;
+  document.getElementById('evDesc').value = ev.desc;
+  document.getElementById('evLoc').value = ev.location;
+  document.getElementById('evCat').value = ev.category;
+  document.getElementById('evDate').value = ev.dateTime.slice(0,16);
+  document.getElementById('evCap').value = ev.capacity;
+  document.getElementById('evPrice').value = ev.price;
+  document.getElementById('evOrg').value = ev.organizer;
+  openModal('eventFormOverlay');
+}
+
+function saveEvent() {
+  const id = document.getElementById('editEventId').value;
+  const name = document.getElementById('evName').value.trim();
+  const desc = document.getElementById('evDesc').value.trim();
+  const location = document.getElementById('evLoc').value.trim();
+  const category = document.getElementById('evCat').value;
+  const dateTime = document.getElementById('evDate').value;
+  const capacity = parseInt(document.getElementById('evCap').value);
+  const price = parseFloat(document.getElementById('evPrice').value) || 0;
+  const organizer = document.getElementById('evOrg').value.trim();
+
+  if (!name || !location || !dateTime || !capacity || !organizer) { showToast('All fields are required!','error'); return; }
+  if (new Date(dateTime) < new Date()) { showToast('Event date must be in the future!','error'); return; }
+
+  if (id) {
+    const ev = state.events.find(e => e.id === parseInt(id));
+    Object.assign(ev, {name, desc, location, category, dateTime, price, organizer});
+  } else {
+    state.events.push({
+      id: state.nextEventId++, name, desc, location, dateTime,
+      capacity, availableSeats: capacity, category, price, organizer
+    });
+  }
+  closeModal('eventFormOverlay');
+  renderAdminTable();
+  showToast(id ? 'Event updated!' : 'Event created!', 'success');
+}
+
+function deleteEvent(id) {
+  if (!confirm('Delete this event? All associated tickets will be cancelled.')) return;
+  state.events = state.events.filter(e => e.id !== id);
+  state.tickets.filter(t => t.eventId === id).forEach(t => t.status = 'CANCELLED');
+  renderAdminTable();
+  showToast('Event deleted.', 'success');
+}
+
+function viewAttendees(eventId) {
+  const ev = state.events.find(e => e.id === eventId);
+  const tickets = state.tickets.filter(t => t.eventId === eventId);
+  document.getElementById('attendeesTitle').textContent = `Attendees — ${ev.name}`;
+  const body = document.getElementById('attendeesBody');
+  if (!tickets.length) { body.innerHTML = '<div class="empty"><div class="icon">👥</div><p>No attendees yet.</p></div>'; }
+  else body.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Age</th><th>Status</th></tr></thead>
+    <tbody>${tickets.map(t => `<tr>
+      <td>${t.attendeeName}</td><td>${t.email}</td><td>${t.phone}</td><td>${t.age}</td>
+      <td><span class="badge ${t.status.toLowerCase()}">${t.status}</span></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+  openModal('attendeesOverlay');
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+function renderDashboard() {
+  const confirmed = state.tickets.filter(t => t.status === 'CONFIRMED');
+  const cancelled = state.tickets.filter(t => t.status === 'CANCELLED');
+  const revenue = confirmed.reduce((s, t) => s + t.price, 0);
+  document.getElementById('dashGrid').innerHTML = `
+    <div class="dash-card gold"><div class="d-icon">🎪</div><div class="d-num">${state.events.length}</div><div class="d-lbl">Total Events</div></div>
+    <div class="dash-card teal"><div class="d-icon">🎟️</div><div class="d-num">${state.tickets.length}</div><div class="d-lbl">Total Tickets</div></div>
+    <div class="dash-card green"><div class="d-icon">✅</div><div class="d-num">${confirmed.length}</div><div class="d-lbl">Confirmed</div></div>
+    <div class="dash-card red"><div class="d-icon">❌</div><div class="d-num">${cancelled.length}</div><div class="d-lbl">Cancelled</div></div>
+    <div class="dash-card gold"><div class="d-icon">💰</div><div class="d-num">₹${revenue.toLocaleString()}</div><div class="d-lbl">Revenue</div></div>
+    <div class="dash-card teal"><div class="d-icon">👥</div><div class="d-num">${state.users.length}</div><div class="d-lbl">Users</div></div>`;
+
+  const tbody = document.getElementById('dashTickets');
+  tbody.innerHTML = [...state.tickets].reverse().slice(0,20).map(t => `<tr>
+    <td>T-${t.ticketId}</td>
+    <td>${t.eventName}</td>
+    <td>${t.attendeeName}</td>
+    <td>${t.email}</td>
+    <td>${t.price===0?'FREE':'₹'+t.price.toLocaleString()}</td>
+    <td><span class="badge ${t.status.toLowerCase()}">${t.status}</span></td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No bookings yet.</td></tr>';
+}
+
+function renderAllAttendees() {
+  const tbody = document.getElementById('allAttendeesTable');
+  tbody.innerHTML = state.tickets.map(t => `<tr>
+    <td>${t.eventName}</td>
+    <td>${t.attendeeName}</td>
+    <td>${t.email}</td>
+    <td>${t.phone}</td>
+    <td>T-${t.ticketId}</td>
+    <td><span class="badge ${t.status.toLowerCase()}">${t.status}</span></td>
+    <td>${t.status==='CONFIRMED'?`<button class="btn btn-red" style="padding:.3rem .7rem;font-size:.75rem" onclick="adminCancelTicket(${t.ticketId})">Cancel</button>`:'—'}</td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted)">No attendees yet.</td></tr>';
+}
+
+function adminCancelTicket(ticketId) {
+  if (!confirm('Cancel this ticket?')) return;
+  const t = state.tickets.find(x => x.ticketId === ticketId);
+  t.status = 'CANCELLED';
+  const ev = state.events.find(e => e.id === t.eventId);
+  if (ev) ev.availableSeats++;
+  renderAllAttendees();
+  showToast('Ticket cancelled.', 'success');
+}
+
+function renderHomeStats() {
+  const confirmed = state.tickets.filter(t => t.status==='CONFIRMED').length;
+  document.getElementById('heroStats').innerHTML = `
+    <div class="stat-box"><div class="num">${state.events.length}</div><div class="lbl">Live Events</div></div>
+    <div class="stat-box"><div class="num">${confirmed}</div><div class="lbl">Tickets Booked</div></div>
+    <div class="stat-box"><div class="num">${state.users.length}</div><div class="lbl">Members</div></div>`;
+}
+
+// ══════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+function showMsg(id, text, type) {
+  document.getElementById(id).innerHTML = `<div class="msg ${type}">${text}</div>`;
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// INIT
+renderHomeStats();
+</script>
+</body>
+</html>
